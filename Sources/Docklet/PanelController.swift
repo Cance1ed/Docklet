@@ -427,14 +427,21 @@ final class PanelController {
         edge == .bottom ? rect.height : rect.width
     }
 
-    /// Hides the panel while the Dock is slid off-screen by auto-hide; returns false when hidden.
+    /// Hides the panel while the Dock is slid off-screen by auto-hide, or suppressed outright by
+    /// the frontmost app (slideshows, kiosk modes); returns false when hidden.
     private func ensureVisible(dockRect: CGRect, edge: DockFrame.Edge, screen: NSScreen) -> Bool {
         let screenFrame = screen.frame
         let visible: Bool
-        switch edge {
-        case .bottom: visible = dockRect.maxY > screenFrame.minY + 4
-        case .left: visible = dockRect.maxX > screenFrame.minX + 4
-        case .right: visible = dockRect.minX < screenFrame.maxX - 4
+        // A hidden Dock keeps reporting its resting geometry, so the slide-off test below never
+        // fires, and the panel sits above the Dock's band — over the presentation.
+        if NSApp.currentSystemPresentationOptions.contains(.hideDock) {
+            visible = false
+        } else {
+            switch edge {
+            case .bottom: visible = dockRect.maxY > screenFrame.minY + 4
+            case .left: visible = dockRect.maxX > screenFrame.minX + 4
+            case .right: visible = dockRect.minX < screenFrame.maxX - 4
+            }
         }
 
         if !visible {
